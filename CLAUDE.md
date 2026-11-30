@@ -21,7 +21,8 @@ reasoning behind non-obvious changes instead of only making them.
 - `src/batocera_mcp/doctor.py`: layer-by-layer checks; `STEP` maps layers to HARDWARE_VALIDATION.md steps
 - `src/batocera_mcp/sim/fake_cabinet.py`: wire-level fake (ES over real HTTP, RetroArch over real UDP), with
   fault switches; used by the tests and `simulate`
-- `src/batocera_mcp/logsafe.py`, `tasks.py`, `ratelimit.py` (and their tests): shared with the sibling
+- `src/batocera_mcp/logsafe.py`, `tasks.py`, `ratelimit.py`, `feedback.py` (and their tests;
+  `feedback.py` is carried unregistered, so no tool uses it): shared with the sibling
   servers, synced from `mcp-server-shared` by `scripts/sync_shared.py` at the commit in `shared.lock`.
   `tasks.py` isn't used here yet; `server.py` uses `ratelimit.py`'s `TokenBucket` and `refusal` (buckets are
   rebuilt in `lifespan()`). `remote.py` (and `test_remote.py`): the Streamable
