@@ -83,6 +83,13 @@ def run(
     # Connecting is the kernel's job, not a worker's, but a burst can overflow a small listen backlog and the
     # SYN is then resent after a second; don't mistake that for anything.
     patience = max(3.0, read_timeout * 3)
+    # The connects are spaced out because of what a burst does to a small listen backlog (cpp-httplib's is 5,
+    # as is Python's socketserver's). Once the accept queue is full, Linux drops the client's final ACK, but
+    # the client's connect() has already returned: that connection only reaches the server when the SYN-ACK
+    # is resent, about a second later. Until then it holds no worker, the timed request gets one, and the
+    # round reads as no stall, so the probe reports a pool one or more too large. A short gap lets the
+    # accept loop drain the queue between connects.
+    gap = min(0.01, settle)
     rounds: list[Round] = []
     pool = None
     for k in sorted(set(ks)):
@@ -90,6 +97,7 @@ def run(
         try:
             for _ in range(k):
                 held.append(socket.create_connection((host, port), timeout=patience))
+                time.sleep(gap)
             time.sleep(settle)  # let the server's accept loop hand each one to a worker
             seconds, status = timed_request(host, port, timeout=patience)
         finally:
