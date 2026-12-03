@@ -36,7 +36,7 @@ import random
 import re
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
-from typing import Annotated, Any, Literal, TypeVar
+from typing import Annotated, Any, Literal, NotRequired, TypeVar
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceError
@@ -252,6 +252,20 @@ class GameList(TypedDict):
     matches: int
     games: list[Game]
     truncated: bool
+    # Only on an empty page: what was searched and what to try next.
+    note: NotRequired[str]
+
+
+def _empty_note(searched: int, query: str | None, offset: int, matches: int) -> str:
+    """What an empty `batocera_find_games` page searched, and what to try next (a bare empty list gives no lead)."""
+    if matches:
+        return f"All {matches} matches come before offset {offset}. Use offset 0 to {max(matches - 1, 0)}."
+    what = f"matched {query!r}" if query else "matched the filters"
+    return (
+        f"Nothing {what} across {searched} game system{'s' if searched != 1 else ''}. Try fewer or shorter words, "
+        "drop the genre, players, or favorites_only filters, or use batocera_list_systems to check the system name. "
+        "The most_played, most_time, and recently_played sorts leave out games with no play history."
+    )
 
 
 @mcp.tool(title="Find games", annotations=READ_ONLY)
@@ -337,11 +351,14 @@ async def batocera_find_games(
     else:
         scored.sort(key=lambda x: (x[0], x[1]["name"].lower()))
     games_out = [g for _, g in scored]
-    return GameList(
+    out = GameList(
         matches=len(games_out),
         games=games_out[offset : offset + limit],
         truncated=len(games_out) > (offset + limit),
     )
+    if not out["games"]:
+        out["note"] = _empty_note(len(names), query, offset, len(games_out))
+    return out
 
 
 @mcp.tool(title="Get game details", annotations=READ_ONLY)

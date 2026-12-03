@@ -165,6 +165,25 @@ upgrade, the test suite on musl, `doctor` and `call` through the command on `PAT
 simulator, the OpenRC service (as its user, an MCP call over HTTP, Access settings from the env file),
 and `setup-arcade.sh` itself.
 
+### In a container (optional)
+
+`deploy/docker/Dockerfile` builds a non-root image (user 10001) with an optional `config.json` in the `/data` volume:
+
+```sh
+docker build -f deploy/docker/Dockerfile -t mcp-server-batocera .
+docker run -d --name batocera -p 127.0.0.1:8717:8717 -v batocera-data:/data \
+  -e BATOCERA_URL=http://<cabinet ip>:1234 \
+  -e MCP_HTTP_BIND=0.0.0.0 -e CF_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com -e CF_ACCESS_AUD=<aud tag> \
+  mcp-server-batocera
+docker run --rm -e BATOCERA_URL=http://<cabinet ip>:1234 mcp-server-batocera doctor
+```
+
+Inside the container the server has to listen on `0.0.0.0`, which it refuses without the Access settings.
+The container needs TCP 1234 (EmulationStation) and UDP 55355 (RetroArch) to the cabinet, which must have
+public web access on; nothing is discovered, so no `--network host`. `deploy/docker/docker-compose.yml` is the
+same thing with host networking. CI builds the image and checks that it runs as non-root and that
+`serve --http` answers `/healthz` (`deploy/docker/smoke-test.sh`).
+
 ### Service and Cloudflare
 
 The service runs `/opt/mcp-server-batocera/run.sh serve --http` under `supervise-daemon` (restarted if it
