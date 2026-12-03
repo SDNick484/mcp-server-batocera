@@ -199,6 +199,23 @@ async def test_find_games_by_words_ignoring_punctuation(mcp_client, cabinet):
     assert r["games"][0]["id"] == cabinet.game("mame")["id"]
 
 
+async def test_find_games_no_match_says_what_was_searched_and_what_to_try(mcp_client):
+    r = (await call(mcp_client, "batocera_find_games", query="zzzzqx")).structured_content
+    assert r["matches"] == 0 and r["games"] == []
+    assert "Nothing matched 'zzzzqx' across 3 game systems" in r["note"]
+    assert "batocera_list_systems" in r["note"]
+
+
+async def test_find_games_offset_past_the_end_says_so(mcp_client):
+    r = (await call(mcp_client, "batocera_find_games", offset=50)).structured_content
+    assert r["games"] == [] and "before offset 50" in r["note"]
+
+
+async def test_find_games_note_is_absent_when_there_are_games(mcp_client):
+    r = (await call(mcp_client, "batocera_find_games", query="super")).structured_content
+    assert r["games"] and "note" not in r
+
+
 async def test_find_games_relevance_order(mcp_client):
     r = (await call(mcp_client, "batocera_find_games", query="super")).structured_content
     assert [g["name"] for g in r["games"]] == ["Super Mario World", "Super Metroid", "Super Smash Bros. Melee"]
