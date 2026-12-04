@@ -4,6 +4,7 @@
 
 ### Added
 
+- Continuous deployment with [ha-deploy](https://github.com/SDNick484/ha-deploy)'s release mode: `deploy/app.toml` (the manifest), `deploy/release/build.sh` (an unprivileged build of one release), and a CI `release` job that rehearses an adopt, a deploy, and a rollback (`deploy/release/rehearse.sh`)
 - CI `audit` job: pip-audit scans the runtime dependencies for known vulnerabilities on every push, PR, and weekly run.
 - `deploy/docker/Dockerfile` now uses the `ENTRYPOINT` plus `CMD ["serve", "--http"]` form (so `--version` and `doctor` run in the container), keeps `config.json` in a `/data` volume, and has a health check; new `.dockerignore`, and a CI `docker` job that builds it and checks it serves (`smoke-test.sh`).
 - `batocera_find_games` explains an empty page in a `note` field (what was searched, what to try next) instead of returning a bare empty list.
@@ -13,6 +14,7 @@
 
 ### Changed
 
+- The Alpine service and the command on `PATH` start the server with `python -m batocera_mcp` from the venv beside `run.sh`, and use `/opt/mcp-server-batocera/current` when it exists (release mode). A plain `install.sh` install behaves as before, and `setup-arcade.sh` is unchanged.
 - A Cloudflare Access service token now gets 403 unless its client ID is in `MCP_ALLOWED_SERVICE_TOKENS`, and an automated caller may use only the tiers in `MCP_AUTOMATION_TIERS` (default `read,power-off`; never `costly`). Deployments that use a service token must set the variable.
 
 ## [0.1.0]
