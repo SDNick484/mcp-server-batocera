@@ -12,7 +12,14 @@ supervisor="supervise-daemon"
 # --http is an argument here, not run.sh's default, so `mcp-server-batocera` with no
 # arguments (over SSH, say) still speaks stdio. Dry run and log redaction are env-file
 # settings (BATOCERA_DRY_RUN, BATOCERA_LOG_UNREDACTED), so there's nothing else to pass.
-command="/opt/mcp-server-batocera/run.sh"
+# Under ha-deploy's release mode (deploy/app.toml) the code is the release that
+# /opt/mcp-server-batocera/current points at; after a plain install.sh it is in
+# /opt/mcp-server-batocera itself.
+if [ -x /opt/mcp-server-batocera/current/run.sh ]; then
+	command="/opt/mcp-server-batocera/current/run.sh"
+else
+	command="/opt/mcp-server-batocera/run.sh"
+fi
 command_args="serve --http"
 command_user="mcp-batocera:mcp-batocera"
 directory="/var/lib/mcp-server-batocera"

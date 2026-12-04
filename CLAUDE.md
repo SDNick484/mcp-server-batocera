@@ -39,6 +39,13 @@ reasoning behind non-obvious changes instead of only making them.
   at the commit under test and mcp-server-pixelcade at its same-named branch (put changes to both kits on
   one), else main, each pinned to a commit up front (`ARCADE_REF_BATOCERA`, `ARCADE_REF_PIXELCADE`) so a
   twin PR merging mid-run, which deletes its branch, can't break the job.
+- `deploy/app.toml`, `deploy/release/`: continuous deployment through ha-deploy's release mode (its
+  `docs/contract.md` is the format). `build.sh` builds one release unprivileged into `$HADEPLOY_OUT`
+  (a `--copies` venv and `run.sh`); `rehearse.sh` (the CI `release` job) runs a real adopt, deploy, and
+  rollback. The init script and the command on `PATH` use `/opt/mcp-server-batocera/current` when it
+  exists. A release is built in one place and run from another, so nothing may start the server through
+  `venv/bin/mcp-server-batocera`: use `python -m batocera_mcp`. `setup-arcade.sh` still works: it calls
+  each `install.sh`, which keeps the plain layout.
 - `playtracker/playtracker.py`: runs **on the cabinet**, stdlib only (no pip on Batocera), single file.
   `Tracker` (pure session logic), a minimal MQTT 3.1.1 QoS 1 publisher, and an outbox for broker outages
 - `tests/`: `conftest.py` (a `FakeCabinet` per test, on free ports), `test_tools` (in-process MCP `Client`,
