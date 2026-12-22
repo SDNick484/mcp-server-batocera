@@ -249,6 +249,19 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
         "after waking was logged. playtracker allows 10 s.",
     ),
     Assumption(
+        "B-PT-API-SELECTED",
+        "On newer EmulationStation, POST /launch cancels the screensaver, then fires game-selected for the "
+        "launched game, then game-start, so the game-selected script (which may finish before screensaver-stop's) "
+        "records the launched game as the one the video was showing. Batocera 43 and 44 fire no game-selected "
+        "from /launch. playtracker therefore ignores a game-selected less than 1 s old at game-start; "
+        "START pressed on a video's first second is logged as a normal session.",
+        f"{HTTP} the /launch handler, in master after Batocera 44's pinned commit 04b2a9e6 (so expected in "
+        "Batocera 45)",
+        "medium",
+        note="Read in source 2026-12; not seen on a cabinet, and no cabinet has an EmulationStation with the change "
+        "yet. The simulator doesn't model hook events, so the tests replay the three scripts' orders by hand.",
+    ),
+    Assumption(
         "B-PT-TMP",
         "/tmp is a tmpfs, emptied by any restart, so after a power cut or crash (when no quit, reboot or shutdown "
         "event ran to delete it) playtracker's announced marker is gone and it re-announces to Home Assistant.",

@@ -180,10 +180,66 @@ def test_start_pressed_on_a_screensaver_video_is_ignored(tracker, clock, game_st
     assert activity(msgs) == ["menu"]
 
 
+SMW_START = ("game-start", [SMW_ESCAPED, "Super Mario World (USA)", "Super Mario World"])
+SMW_SELECTED = ("game-selected", ["snes", SMW_PATH, "Super Mario World"])
+STOP = ("screensaver-stop", [])
+
+
+def run(tracker, *events):
+    return [m for event, args in events for m in tracker.handle(event, args)]
+
+
+@pytest.mark.parametrize(
+    "order",
+    [
+        pytest.param([SMW_SELECTED, SMW_START, STOP], id="selected-start-stop"),
+        pytest.param([SMW_SELECTED, STOP, SMW_START], id="selected-stop-start"),
+        pytest.param([STOP, SMW_SELECTED, SMW_START], id="stop-selected-start"),
+    ],
+)
+def test_api_launch_during_a_screensaver_video_is_logged(tracker, clock, order):
+    # ASSUMPTION B-PT-API-SELECTED: newer ES's POST /launch fires game-selected for the launched game, then
+    # game-start, after cancelling the screensaver; the three scripts can finish in any order.
+    tracker.handle("screensaver-start", ["random video"])
+    tracker.handle("game-selected", ["mame", PAC_PATH, "Pac-Man"])  # the video on screen when the API call came
+    clock.t += 45
+    msgs = run(tracker, *order)  # all within the same instant: nothing advances the clock
+    assert payload(msgs, "now_playing")["source"] == "frontend"
+    assert "session" in play(msgs)
+    assert activity(msgs)[-1] == "playing"
+    clock.t += 600
+    assert payload(tracker.handle("game-end", []), "last_session")["source"] == "frontend"
+
+
+def test_api_launch_of_the_game_the_video_just_switched_to_is_logged(tracker, clock):
+    # The video was showing this very game when the API launched it. With game-selected first, the game and its
+    # timestamp are the fresh ones, so it isn't mistaken for the video's.
+    tracker.handle("screensaver-start", ["random video"])
+    tracker.handle("game-selected", ["snes", SMW_PATH, "Super Mario World"])
+    clock.t += 45
+    msgs = run(tracker, SMW_SELECTED, SMW_START, STOP)
+    assert payload(msgs, "now_playing")["source"] == "frontend"
+
+
+def test_start_threshold_boundary(tracker, clock):
+    # START a hair under SCREENSAVER_MIN_SHOWN_S after the video began counts as a normal launch; at it, not.
+    for delay, source in ((pt.SCREENSAVER_MIN_SHOWN_S - 0.1, "frontend"), (pt.SCREENSAVER_MIN_SHOWN_S, "screensaver")):
+        tracker.handle("screensaver-start", ["random video"])
+        tracker.handle(*SMW_SELECTED)
+        clock.t += delay
+        msgs = run(tracker, STOP, SMW_START)
+        session = tracker.state.read("session")
+        assert session["source"] == source, delay
+        assert bool(play(msgs)) == (source == "frontend")
+        tracker.handle("game-end", [])
+        clock.t += 100
+
+
 def test_screensaver_launch_counts_when_configured(tracker, clock, conf):
     conf["IGNORE_SCREENSAVER_LAUNCHES"] = "no"
     tracker.handle("screensaver-start", ["slideshow"])
     tracker.handle("game-selected", ["snes", SMW_PATH, "Super Mario World"])
+    clock.t += 3  # the video had been on screen a moment before START
     tracker.handle("screensaver-stop", [])
     msgs = tracker.handle("game-start", [SMW_ESCAPED, "x", "Super Mario World"])
     assert payload(msgs, "now_playing")["source"] == "screensaver"

@@ -27,6 +27,13 @@ showing, and the screensaver was active within the last few seconds) and, with
 IGNORE_SCREENSAVER_LAUNCHES=yes (the default), doesn't log it. Sessions shorter
 than MIN_SESSION_SECONDS (default 60) aren't logged either.
 
+A launch through EmulationStation's web API (this repo's MCP server) during a video
+looks similar on newer EmulationStation, which fires ``game-selected`` for the
+launched game just before ``game-start``. Someone pressing START acts on a video
+that began earlier, so a game "selected" less than SCREENSAVER_MIN_SHOWN_S (1 s)
+before its game-start is not treated as the screensaver's: it's logged as a normal
+session. The price: START pressed within the first second of a video is logged too.
+
 Besides the play log, it publishes what the cabinet is doing, for automations
 (lights when a game starts or the screensaver kicks in): a Screensaver binary
 sensor, an Activity sensor (menu, screensaver, playing, off), session_start
@@ -56,6 +63,9 @@ from typing import Any
 CONF_PATH = Path(os.environ.get("PLAYTRACKER_CONF", "/userdata/system/configs/playtracker.conf"))
 STATE_DIR = Path(os.environ.get("PLAYTRACKER_STATE", "/tmp/playtracker"))
 SCREENSAVER_GRACE_S = 10.0
+# A game the screensaver has shown for less than this is not "the screensaver's game" (see
+# _launched_from_screensaver): newer EmulationStation fires game-selected for an API launch right before game-start.
+SCREENSAVER_MIN_SHOWN_S = 1.0
 OUTBOX_MAX = 50
 
 DEFAULTS = {
@@ -393,10 +403,19 @@ class Tracker:
 
     # ASSUMPTION B-PT-SCREENSAVER: the screensaver never launches a game itself, only selects games to show.
     # ASSUMPTION B-PT-SCREENSAVER-START: START on its video fires screensaver-stop and game-start, either order.
+    # ASSUMPTION B-PT-API-SELECTED: newer ES fires game-selected for a POST /launch game right before game-start.
     def _launched_from_screensaver(self, rom: str, now: float) -> bool:
         ss = self.state.read("screensaver")
         recent = bool(ss.get("active")) or (now - float(ss.get("stopped_at", 0) or 0)) <= SCREENSAVER_GRACE_S
-        return recent and ss.get("game") == rom
+        if not (recent and ss.get("game") == rom):
+            return False
+        # An API launch fires game-selected and game-start together, and its game-selected script can beat
+        # screensaver-stop's, which leaves the launched game recorded as if the video had been showing it. A person
+        # pressing START acts on a video that began earlier. Too fresh a selection is a normal launch: if it's
+        # really START in a video's first second, that gets logged too, the safer mistake (a play session lost
+        # silently would be worse than one that shouldn't be there).
+        shown_for = now - float(ss.get("game_at", 0) or 0)
+        return shown_for >= SCREENSAVER_MIN_SHOWN_S
 
     def _start_session(self, args: list[str], now: float) -> list[Message]:
         out: list[Message] = []

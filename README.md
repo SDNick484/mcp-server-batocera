@@ -332,8 +332,11 @@ only when a game actually launches.
 Two filters on top of that:
 - **Screensaver launches.** With *Screensaver controls* on, pressing START on a screensaver video
   launches that game. playtracker recognizes this case: the launched game is the one the screensaver was
-  showing, and the screensaver was active within the last 10 seconds. With `IGNORE_SCREENSAVER_LAUNCHES=yes`
-  (the default) it logs nothing for that session.
+  showing for at least a second, and the screensaver was active within the last 10 seconds. With
+  `IGNORE_SCREENSAVER_LAUNCHES=yes` (the default) it logs nothing for that session. The one-second rule is
+  for launches through this server: newer EmulationStation fires `game-selected` for the launched game
+  right before `game-start`, which would otherwise look like START on a video (`B-PT-API-SELECTED`). The
+  price is that START pressed in a video's first second is logged as a normal session.
 - **Short sessions.** Sessions under `MIN_SESSION_SECONDS` (default 60) aren't logged.
 
 ### Install
@@ -412,7 +415,7 @@ Every Batocera behavior the code relies on is listed in `src/batocera_mcp/assump
 source and how sure we are; the code cites each id where it depends on it, and
 [HARDWARE_VALIDATION.md](https://github.com/SDNick484/mcp-server-batocera/blob/main/HARDWARE_VALIDATION.md) has the step that confirms it. *high* means read
 directly in the code that implements it; *medium* means read in source but dependent on settings,
-timing or versions; *low* means our own guess. Hardware results are from Batocera 43 (2026-10-21 to 2026-10-24); every assumption except `B-PT-LIFECYCLE` and `B-RA-AUDIO-SLOT` is confirmed.
+timing or versions; *low* means our own guess. Hardware results are from Batocera 43 (2026-10-21 to 2026-10-24); every assumption except `B-PT-LIFECYCLE`, `B-PT-API-SELECTED`, and `B-RA-AUDIO-SLOT` is confirmed.
 
 | Assumption | Confidence | Status |
 |---|---|---|
@@ -434,6 +437,7 @@ timing or versions; *low* means our own guess. Hardware results are from Batocer
 | `B-PT-GAME-ARGS` | high | hardware-verified |
 | `B-PT-SCREENSAVER` | high | hardware-verified |
 | `B-PT-SCREENSAVER-START` | medium | hardware-verified |
+| `B-PT-API-SELECTED` | medium | simulator-only |
 | `B-PT-TMP` | medium | hardware-verified |
 | `B-PT-LIFECYCLE` | high | simulator-only |
 | `B-PT-HA-MQTT` | high | hardware-verified |
