@@ -1,12 +1,12 @@
 # Hardware validation (Batocera cabinet)
 
-Steps 1 to 9 have run on a real cabinet (Batocera 43: the server on 2026-10-21, playtracker on 2026-10-22,
+Steps 1 to 9 (except 9.4) have run on a real cabinet (Batocera 43: the server on 2026-10-21, playtracker on 2026-10-22,
 the pool probe in 2.6 and the /tmp check in 7.4 on 2026-10-24). The server was built from Batocera's
 EmulationStation and RetroArch sources and tested against a wire-level simulator
 (`src/batocera_mcp/sim/fake_cabinet.py`: real HTTP, real UDP). playtracker was also tested against a
 real Mosquitto broker. Each step below depends only on the ones before it and names the assumptions it
 confirms (ids, claims and sources are in `src/batocera_mcp/assumptions.py`). Step 10, playtracker's cabinet
-events, is new and hasn't run yet.
+events, and step 9.4, which needs a newer EmulationStation, are new and haven't run yet.
 
 Plan on about an hour. `doctor` points at steps 1, 2, 3 and 5 by number, so keep the numbering if you
 edit this file.
@@ -26,6 +26,7 @@ edit this file.
 | playtracker sessions and the short-session filter | verified on hardware | 8 |
 | playtracker ignores screensaver activity | verified on hardware | 9 |
 | playtracker cabinet events (Screensaver, Activity, session start, Cabinet) | verified against simulator only | 10 |
+| playtracker logs a launch through the server during a screensaver video | verified against simulator only | 9 (step 4) |
 | Log redaction (shared logsafe.py) | verified on hardware | 1 |
 
 ## Before you start
@@ -178,7 +179,7 @@ Confirms B-PT-GAME-ARGS.
 
 ## 9. Screensaver
 
-Confirms B-PT-SCREENSAVER, B-PT-SCREENSAVER-START.
+Confirms B-PT-SCREENSAVER, B-PT-SCREENSAVER-START, B-PT-API-SELECTED.
 
 1. Set the screensaver to *random video* with a 1-minute delay, and wait. As videos change, Home
    Assistant's *Now playing* must stay Idle, and the playtracker log must show no `game-start`
@@ -189,6 +190,18 @@ Confirms B-PT-SCREENSAVER, B-PT-SCREENSAVER-START.
    `screensaver-stop` and `game-start` in the log (B-PT-SCREENSAVER-START).
 3. Quit, wait for the screensaver again, wake it with a button, then pick the same game from the list
    after 10+ seconds: that session *is* logged.
+4. Needs a cabinet whose EmulationStation has the `/launch` change (expected in Batocera 45; skip on 43
+   and 44, which fire no `game-selected` for it). Update `playtracker.py` on the cabinet first (README,
+   *Install*). Set the screensaver to *random video* with a 1-minute delay, and wait for a video. From the
+   machine with this repo, launch a game through the server (`mcp-server-batocera call launch_game
+   system=<system> game_id=<id>`, picking a game other than the one on screen. Launching the very game on
+   screen is the one case playtracker can't tell from START when `screensaver-stop` finishes first: if you
+   try it, **record** whether it was logged). The playtracker log shows `screensaver-stop` and `game-start`
+   but not `game-selected` (it skips logging that one), so **record** the order of those two and the
+   result. Quit after over a minute: Home Assistant showed *Now playing* during the game, and *Last played*
+   shows a session with source `frontend`, even with `IGNORE_SCREENSAVER_LAUNCHES=yes` (B-PT-API-SELECTED).
+   A session that never shows up means the old behavior. Repeat a few times: the race is between
+   scripts, so one run may not hit the bad order.
 
 ## 10. playtracker cabinet events
 

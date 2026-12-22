@@ -97,7 +97,10 @@ From batocera-emulationstation (`es-app/src/services/HttpServerThread.cpp`, `Htt
 - Screensaver types: dim, black, random video, slideshow, suspend. None launch games. Random video and
   slideshow fire `game-selected` (system, path, name) per item. With `ScreenSaverControls`, START launches
   the shown game: `cancelScreenSaver()` (fires `screensaver-stop`) then `game-start`. Scripts run async,
-  so they can arrive in either order; playtracker allows a 10 s grace window.
+  so they can arrive in either order; playtracker allows a 10 s grace window. Newer ES (after Batocera
+  44's `04b2a9e6`) also fires `game-selected` for a `POST /launch` game right before `game-start`
+  (B-PT-API-SELECTED, simulator-only), so playtracker doesn't count a game selected less than 1 s
+  (`SCREENSAVER_MIN_SHOWN_S`) before its `game-start` as the screensaver's.
 - Script events: start, quit (+reboot/shutdown), sleep, wake, screensaver-start/stop, game-selected,
   system-selected, game-start (escaped ROM path, basename, name), game-end (no args), and others.
   Executables directly in `.../emulationstation/scripts/` get the event name as their first argument.

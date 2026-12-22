@@ -14,6 +14,7 @@
 
 ### Changed
 
+- playtracker no longer drops a game launched through the server while a screensaver video is showing, on EmulationStation versions whose `/launch` fires `game-selected` for the launched game (expected in Batocera 45; Batocera 43 and 44 don't). A `game-selected` less than 1 second old at `game-start` (`SCREENSAVER_MIN_SHOWN_S`) no longer counts as the screensaver's game, so START pressed in a video's first second is now logged as a normal session. The new assumption `B-PT-API-SELECTED` is simulator-only until HARDWARE_VALIDATION.md step 9.4 runs. Copy the new `playtracker.py` to the cabinet to get it.
 - The Alpine service and the command on `PATH` start the server with `python -m batocera_mcp` from the venv beside `run.sh`, and use `/opt/mcp-server-batocera/current` when it exists (release mode). A plain `install.sh` install behaves as before, and `setup-arcade.sh` is unchanged.
 - A Cloudflare Access service token now gets 403 unless its client ID is in `MCP_ALLOWED_SERVICE_TOKENS`, and an automated caller may use only the tiers in `MCP_AUTOMATION_TIERS` (default `read,power-off`; never `costly`). Deployments that use a service token must set the variable.
 
