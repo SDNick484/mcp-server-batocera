@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 
 - Continuous deployment with [ha-deploy](https://github.com/SDNick484/ha-deploy)'s release mode: `deploy/app.toml` (the manifest), `deploy/release/build.sh` (an unprivileged build of one release), and a CI `release` job that rehearses an adopt, a deploy, and a rollback (`deploy/release/rehearse.sh`)
@@ -17,6 +19,12 @@
 - playtracker no longer drops a game launched through the server while a screensaver video is showing, on EmulationStation versions whose `/launch` fires `game-selected` for the launched game (expected in Batocera 45; Batocera 43 and 44 don't). A `game-selected` less than 1 second old at `game-start` (`SCREENSAVER_MIN_SHOWN_S`) no longer counts as the screensaver's game, so START pressed in a video's first second is now logged as a normal session. The new assumption `B-PT-API-SELECTED` is simulator-only until HARDWARE_VALIDATION.md step 9.4 runs. Copy the new `playtracker.py` to the cabinet to get it.
 - The Alpine service and the command on `PATH` start the server with `python -m batocera_mcp` from the venv beside `run.sh`, and use `/opt/mcp-server-batocera/current` when it exists (release mode). A plain `install.sh` install behaves as before, and `setup-arcade.sh` is unchanged.
 - A Cloudflare Access service token now gets 403 unless its client ID is in `MCP_ALLOWED_SERVICE_TOKENS`, and an automated caller may use only the tiers in `MCP_AUTOMATION_TIERS` (default `read,power-off`; never `costly`). Deployments that use a service token must set the variable.
+- `tools/list` is about 20% smaller: input schemas lose generated titles, and descriptions lose their wrapper tags and hard line wraps. The arguments each tool accepts are unchanged.
+
+### Fixed
+
+- `python -m batocera_mcp.probe` could report too large a thread pool when its connections overflowed the server's listen backlog; it now spaces them out.
+- Log redaction takes linear time on hostile input, and a log entry is cut at 8192 characters without leaving part of a secret at the cut (`logsafe.py`, synced from mcp-server-shared).
 
 ## [0.1.0]
 
