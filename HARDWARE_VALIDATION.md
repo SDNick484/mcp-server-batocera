@@ -31,7 +31,7 @@ edit this file.
 
 ## Before you start
 
-- The cabinet on, and its IP (192.168.1.20 at last check). SSH: `root` / `linux`.
+- The cabinet on, and its IP (192.0.2.50 in the examples below). SSH: `root` / `linux`.
 - A machine on the same LAN with this repo:
 
 ```sh
@@ -39,7 +39,7 @@ git clone https://github.com/SDNick484/mcp-server-batocera.git && cd mcp-server-
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 pytest -q                          # expect: all passed
-export BATOCERA_URL=192.168.1.20
+export BATOCERA_URL=192.0.2.50
 mkdir -p captures
 ```
 
@@ -64,17 +64,17 @@ Confirms B-ES-PUBLIC-ACCESS.
 2. On the cabinet: *Main Menu > System Settings > Developer > Enable public web access*. Reboot.
    **Record** whether it took effect without the reboot (try doctor before rebooting).
 3. `mcp-server-batocera doctor`. Expect every layer `ok` and the EmulationStation version.
-4. `mcp-server-batocera doctor --json > captures/doctor.json`. The address should read `x.x.x.20`
+4. `mcp-server-batocera doctor --json > captures/doctor.json`. The address should read `x.x.x.50`
    (log redaction); `--no-redact` shows it in full.
 
 ## 2. Browsing the library
 
 Confirms B-ES-SYSTEMS, B-ES-METADATA, B-ES-GAME-ID, B-ES-THREADS.
 
-1. `curl -s $BATOCERA_URL:1234/systems > captures/systems.json` (or `http://192.168.1.20:1234/systems`).
+1. `curl -s $BATOCERA_URL:1234/systems > captures/systems.json` (or `http://192.0.2.50:1234/systems`).
    Check that collections show `"collection": "true"` and that values like `totalGames` are numbers.
 2. `call list_systems`. Expect your real systems, without favorites or empty ones.
-3. `curl -s http://192.168.1.20:1234/systems/mame/games > captures/mame-games.json`. **Record** one
+3. `curl -s http://192.0.2.50:1234/systems/mame/games > captures/mame-games.json`. **Record** one
    game's `lastplayed`, `gametime` and `playcount` as they appear (B-ES-METADATA).
 4. `call find_games sort=most_played limit=5`, then `call find_games query="<a game you own>"`.
    Check that play counts and times look right against what you remember.
@@ -83,7 +83,7 @@ Confirms B-ES-SYSTEMS, B-ES-METADATA, B-ES-GAME-ID, B-ES-THREADS.
 6. `time mcp-server-batocera call find_games query=zzz` (searches every system): **record** how long.
    It loads 2 systems at a time, well within EmulationStation's pool. To measure the pool (B-ES-THREADS):
    `python -m batocera_mcp.probe` (on the Alpine install, `/opt/mcp-server-batocera/venv/bin/python -m
-   batocera_mcp.probe 192.168.1.20`). It holds k idle connections and times a request; expect it to stall
+   batocera_mcp.probe 192.0.2.50`). It holds k idle connections and times a request; expect it to stall
    (about 5 s) at k = 8 on a cabinet with 9 or fewer CPU threads, and **record** where it stalls and
    `nproc` on the cabinet. The API is busy for those 5 s; nothing else is affected.
 
@@ -91,7 +91,7 @@ Confirms B-ES-SYSTEMS, B-ES-METADATA, B-ES-GAME-ID, B-ES-THREADS.
 
 Confirms B-ES-LAUNCH, B-ES-RUNNINGGAME, B-ES-DURING-GAME, B-ES-EMUKILL.
 
-1. From the frontend, with no game running: `curl -si http://192.168.1.20:1234/runningGame | head -1`.
+1. From the frontend, with no game running: `curl -si http://192.0.2.50:1234/runningGame | head -1`.
    Expect `201` (B-ES-RUNNINGGAME). Same for `/isIdle`.
 2. `call launch_game system=snes game_id=<id from find_games>` (a RetroArch system). Expect
    `"outcome": "done"` within a few seconds. **Record** how long until the game was on screen.
@@ -100,7 +100,7 @@ Confirms B-ES-LAUNCH, B-ES-RUNNINGGAME, B-ES-DURING-GAME, B-ES-EMUKILL.
 5. `call quit_game`. Expect `done` and the frontend back (B-ES-EMUKILL).
 6. Repeat 2-5 with a standalone emulator if you have one (GameCube/Dolphin, PS2/PCSX2). **Record**
    whether `quit_game` stops it cleanly.
-7. Unknown path: `curl -si -X POST --data '/userdata/roms/snes/nope.sfc' http://192.168.1.20:1234/launch |
+7. Unknown path: `curl -si -X POST --data '/userdata/roms/snes/nope.sfc' http://192.0.2.50:1234/launch |
    head -1`. Expect `200` and nothing launching (B-ES-LAUNCH).
 
 ## 4. Messages
@@ -112,7 +112,7 @@ Confirms B-ES-MESSAGES.
 2. `call show_message text="Popup test" style=popup`. Expect a dialog that waits for a button. While
    it's open, a launch waits for it (B-ES-LAUNCH): dismiss it before step 4.3.
 3. While a standalone-emulator game runs (if you have one): `call show_message text=hi`. Expect a
-   refusal. Optionally `curl -X POST --data hi http://192.168.1.20:1234/notify` and **record** whether
+   refusal. Optionally `curl -X POST --data hi http://192.0.2.50:1234/notify` and **record** whether
    anything shows over the game.
 
 ## 5. RetroArch
@@ -121,12 +121,12 @@ Confirms B-RA-ENABLE, B-RA-STATUS, B-RA-COMMANDS, B-RA-AUDIO-SLOT.
 
 1. With a RetroArch game running and nothing configured yet: `call get_status`. Expect
    `"retroarch": null`, and doctor's `x  retroarch` hint.
-2. `ssh root@192.168.1.20`, and if `grep network_cmd /userdata/system/batocera.conf` finds nothing, add
+2. `ssh root@192.0.2.50`, and if `grep network_cmd /userdata/system/batocera.conf` finds nothing, add
    `global.retroarch.network_cmd_enable=true` to that file, then quit and relaunch the game (B-RA-ENABLE).
    It may already be there: something else (an earlier setup, another tool) may have turned it on.
 3. `call get_status`. Expect `retroarch.state` `playing`, with the system and game. **Record** the raw
-   reply: `printf GET_STATUS | nc -u -w1 192.168.1.20 55355` (B-RA-STATUS), or where `nc` has no `-u`:
-   `python3 -c 'import socket; s=socket.socket(2,2); s.settimeout(2); s.sendto(b"GET_STATUS", ("192.168.1.20", 55355)); print(s.recv(4096))'`.
+   reply: `printf GET_STATUS | nc -u -w1 192.0.2.50 55355` (B-RA-STATUS), or where `nc` has no `-u`:
+   `python3 -c 'import socket; s=socket.socket(2,2); s.settimeout(2); s.sendto(b"GET_STATUS", ("192.0.2.50", 55355)); print(s.recv(4096))'`.
 4. `call pause_game paused=true`, then `paused=false`. Watch the screen.
 5. `call show_message text="Dinner in 5"`. Expect it over the game: small text in the bottom-left corner
    for a few seconds, so watch for it.

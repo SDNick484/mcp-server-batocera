@@ -50,8 +50,8 @@ def test_a_refused_connection_is_reported(capsys):
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("192.168.1.20", ("192.168.1.20", 1234)),
-        ("http://192.168.1.20:1234", ("192.168.1.20", 1234)),
+        ("192.0.2.50", ("192.0.2.50", 1234)),
+        ("http://192.0.2.50:1234", ("192.0.2.50", 1234)),
         ("cabinet.lan:8080", ("cabinet.lan", 8080)),
         ("http://cabinet.lan/", ("cabinet.lan", 1234)),
     ],

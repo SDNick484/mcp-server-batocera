@@ -334,10 +334,10 @@ def test_shutdown_closes_the_session_and_goes_offline(tracker, clock):
 
 def test_conf_parsing(tmp_path):
     p = tmp_path / "playtracker.conf"
-    p.write_text('# comment\nMQTT_HOST = 192.168.1.10\nmqtt_password="p@ss=word"\nDEVICE_ID=Game Room\'s Arcade!\n')
+    p.write_text('# comment\nMQTT_HOST = 192.0.2.10\nmqtt_password="p@ss=word"\nDEVICE_ID=Game Room\'s Arcade!\n')
     c = pt.load_conf(p)
     assert (c["MQTT_HOST"], c["MQTT_PASSWORD"], c["DEVICE_ID"], c["MIN_SESSION_SECONDS"]) == (
-        "192.168.1.10",
+        "192.0.2.10",
         "p@ss=word",
         "game_room_s_arcade_",
         "60",

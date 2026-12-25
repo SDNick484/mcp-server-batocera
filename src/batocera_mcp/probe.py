@@ -52,7 +52,7 @@ class Result:
 
 
 def parse_host(text: str, port: int) -> tuple[str, int]:
-    """'192.168.1.20', 'http://cab.lan:1234' or 'cab.lan:1234' -> (host, port)."""
+    """'192.0.2.50', 'http://cab.lan:1234' or 'cab.lan:1234' -> (host, port)."""
     parts = urlsplit(text if "//" in text else f"//{text}")
     if not parts.hostname:
         raise ValueError(f"not a host: {text!r}")
