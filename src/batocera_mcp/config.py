@@ -102,7 +102,7 @@ class Settings:
 
 
 def normalize_url(raw: str) -> str:
-    """'batocera.local' or '192.168.1.20' -> 'http://...:1234' (no trailing slash)."""
+    """'batocera.local' or '192.0.2.50' -> 'http://...:1234' (no trailing slash)."""
     v = raw.strip().rstrip("/")
     if "://" not in v:
         v = "http://" + v

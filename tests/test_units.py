@@ -80,7 +80,7 @@ def test_parse_status_rejects(reply):
     ("raw", "expected"),
     [
         ("batocera.local", "http://batocera.local:1234"),
-        ("192.168.1.20", "http://192.168.1.20:1234"),
+        ("192.0.2.50", "http://192.0.2.50:1234"),
         ("http://10.0.0.2:8000/", "http://10.0.0.2:8000"),
     ],
 )
@@ -92,8 +92,8 @@ def test_settings_from_env_and_file(tmp_path, monkeypatch):
     (tmp_path / "config.json").write_text(json.dumps({"url": "10.0.0.5", "retroarch_port": 55400}))
     s = cfg.load_settings()
     assert (s.url, s.host, s.retroarch_port) == ("http://10.0.0.5:1234", "10.0.0.5", 55400)
-    monkeypatch.setenv("BATOCERA_URL", "192.168.1.20")
-    assert cfg.load_settings().url == "http://192.168.1.20:1234"
+    monkeypatch.setenv("BATOCERA_URL", "192.0.2.50")
+    assert cfg.load_settings().url == "http://192.0.2.50:1234"
 
 
 @pytest.mark.anyio

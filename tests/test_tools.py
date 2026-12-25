@@ -159,7 +159,7 @@ async def test_status_idle(mcp_client):
 
 
 async def test_status_masks_lan_ip(monkeypatch, cabinet):
-    lan_settings = Settings(url="http://192.168.1.50:1234", timeout_s=2.0, name="Cabinet")
+    lan_settings = Settings(url="http://192.0.2.50:1234", timeout_s=2.0, name="Cabinet")
     monkeypatch.setattr(server, "load_settings", lambda: lan_settings)
     async with Client(server.mcp, elicitation_callback=says_yes) as c:
         s = (await call(c, "batocera_get_status")).structured_content

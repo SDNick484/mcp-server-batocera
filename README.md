@@ -76,7 +76,7 @@ them off the internet.
 ```sh
 python -m venv ~/.venvs/batocera && . ~/.venvs/batocera/bin/activate
 pip install mcp-server-batocera
-BATOCERA_URL=192.168.1.20 mcp-server-batocera doctor
+BATOCERA_URL=192.0.2.50 mcp-server-batocera doctor
 ```
 
 From source instead (for the newest code, or to run the tests):
@@ -97,10 +97,10 @@ both lists.
 ```json
 { "mcpServers": { "batocera": {
     "command": "/path/to/mcp-server-batocera/.venv/bin/mcp-server-batocera",
-    "env": { "BATOCERA_URL": "192.168.1.20" } } } }
+    "env": { "BATOCERA_URL": "192.0.2.50" } } } }
 ```
 
-For Claude Code: `claude mcp add batocera -e BATOCERA_URL=192.168.1.20 -- /path/to/.venv/bin/mcp-server-batocera`.
+For Claude Code: `claude mcp add batocera -e BATOCERA_URL=192.0.2.50 -- /path/to/.venv/bin/mcp-server-batocera`.
 
 | Setting                   | Default                                | What it does                                   |
 | ------------------------- | -------------------------------------- | ---------------------------------------------- |
@@ -346,9 +346,9 @@ Two filters on top of that:
 2. Copy the files to the cabinet, from a clone of this repository (the PyPI package is the MCP server
    only; playtracker runs on the cabinet and isn't part of it):
    ```sh
-   scp playtracker/playtracker.py root@192.168.1.20:/userdata/system/configs/emulationstation/scripts/
-   scp playtracker/playtracker.conf.example root@192.168.1.20:/userdata/system/configs/playtracker.conf
-   ssh root@192.168.1.20 'chmod +x /userdata/system/configs/emulationstation/scripts/playtracker.py;
+   scp playtracker/playtracker.py root@192.0.2.50:/userdata/system/configs/emulationstation/scripts/
+   scp playtracker/playtracker.conf.example root@192.0.2.50:/userdata/system/configs/playtracker.conf
+   ssh root@192.0.2.50 'chmod +x /userdata/system/configs/emulationstation/scripts/playtracker.py;
                           chmod 600 /userdata/system/configs/playtracker.conf'
    ```
 3. Edit `playtracker.conf` (broker host, user, password, device name), then restart EmulationStation or
